@@ -1,0 +1,262 @@
+{
+  "_schema_version": "1.0",
+  "_comment": "候选人档案库 — 所有功能的唯一数据源。由stage2评分写入基础数据，由stage_eval写入面试评价，由前端读取展示，由review.py汇总复盘。",
+
+  "position": "芯片验证工程师",
+  "cluster_date": "2025-01-31",
+  "feature_library": "models/feature_library.json",
+
+  "candidates": [
+    {
+      "id": "cand_001",
+
+      "basic": {
+        "name": "陈建国",
+        "exp_years": 7,
+        "current_company": "台积电",
+        "education": "硕士",
+        "school": "成都电子科技大学",
+        "major": "微电子",
+        "salary_expect": "35-40万",
+        "contact": ""
+      },
+
+      "resume": [
+        {
+          "company": "台积电",
+          "role": "资深验证工程师",
+          "period": "2018–2025",
+          "desc": "主导SoC级功能验证平台搭建，PCIe 5.0/DDR5接口验证覆盖率98%，带领3人验证小组"
+        },
+        {
+          "company": "联发科",
+          "role": "验证工程师",
+          "period": "2016–2018",
+          "desc": "手机SoC基带模块UVM testbench开发，独立负责协议子模块验证"
+        }
+      ],
+
+      "cluster_result": {
+        "_comment": "由stage1_cluster.py写入，来自feature_matrix.csv",
+        "score": 93,
+        "matched_features_count": 47,
+        "top_features": ["uvm", "systemverilog", "axi", "pcie", "vcs"],
+        "feature_vector": {
+          "uvm": 1, "systemverilog": 1, "verilog": 1, "sva": 1,
+          "axi": 1, "pcie": 1, "ddr4": 1,
+          "vcs": 1, "verdi": 1, "python": 1, "shell": 1,
+          "soc验证": 1, "ral寄存器模型": 1, "功能覆盖率": 1,
+          "fpga原型验证": 0, "形式验证": 0
+        },
+        "radar": {
+          "验证方法学": 95, "HDL语言": 90,
+          "总线协议": 85, "仿真工具": 88,
+          "编程能力": 80, "项目经验": 95
+        }
+      },
+
+      "match_positions": {
+        "_comment": "由review.py计算，基于feature_library权重对比各职位JD",
+        "芯片验证工程师": {"score": 93, "cost_value": "高", "note": "核心技能全覆盖，7年经验超达标"},
+        "IP验证工程师":   {"score": 85, "cost_value": "高", "note": "协议验证经验直接对口"},
+        "验证架构师":     {"score": 72, "cost_value": "中", "note": "潜力充足，管理深度不足，2年后更合适"}
+      },
+
+      "eval": {
+        "_comment": "由stage_eval.py处理面试评价后写入，DeepSeek提取结构化数据",
+        "submitted_at": "2025-02-10T14:30:00",
+        "raw_input": "技术面试表现优秀，UVM架构设计思路清晰，PCIe协议细节掌握扎实。FPGA经验确认较薄，仅有基础了解。沟通表达清晰，稳定性高。薪资期望36万，另有一家公司在同步推进。",
+        "pros": [
+          "台积电7年SoC验证，UVM/SV功底扎实，可独立主导",
+          "PCIe/DDR高速接口经验与本岗直接对口",
+          "单家公司稳定7年，团队融入风险低"
+        ],
+        "cons": [
+          "FPGA原型验证薄弱，需2-4周补训",
+          "期望薪资35-40万，处预算上限"
+        ],
+        "neutral": [
+          "另有竞争Offer，建议3日内给出意向"
+        ],
+        "interview_questions": [
+          "PCIe验证覆盖率如何收敛？举一个卡点案例。",
+          "SoC平台中你负责哪些UVM component？",
+          "FPGA板级调试有无实际经历？"
+        ],
+        "salary_extracted": "36万",
+        "ai_confidence": 0.92
+      },
+
+      "status": {
+        "stage": "offer",
+        "_stages": ["new", "screening", "tech_interview", "final_interview", "offer", "hired", "archived"],
+        "interview_rounds": [
+          {"round": "技术面", "date": "2025-02-10", "result": "通过", "interviewer": "王工"},
+          {"round": "总监面", "date": "2025-02-14", "result": "通过", "interviewer": "张总"}
+        ],
+        "background_check": true
+      },
+
+      "offer": {
+        "_comment": "stage=offer后解锁，由review.py结合市场数据生成",
+        "salary_suggested": "¥33-38万",
+        "salary_first_offer": "¥34万",
+        "budget_ceiling": "¥40万",
+        "budget_saving": "较预算上限节省¥4万",
+        "negotiation_notes": "候选人关注技术成长与项目挑战度。筹码：产品线扩张、内部晋升通道。风险：另有竞争Offer，3日内响应。",
+        "training_plan": [
+          {"item": "FPGA/Vivado板级调试", "week": "第2-4周", "priority": "高"},
+          {"item": "内部RTL规范与工具链",  "week": "第1周",   "priority": "高"},
+          {"item": "参与现有项目design review", "week": "第4-8周", "priority": "中"}
+        ]
+      },
+
+      "archive": {
+        "_comment": "淘汰或暂存候选人的备注，供年度复盘使用",
+        "archived": false,
+        "archive_reason": "",
+        "recall_date": "",
+        "recall_note": ""
+      },
+
+      "timestamps": {
+        "created_at": "2025-02-01T09:00:00",
+        "eval_updated_at": "2025-02-10T15:00:00",
+        "offer_updated_at": "2025-02-15T10:00:00"
+      }
+    },
+
+    {
+      "id": "cand_002",
+      "basic": {
+        "name": "张明宇",
+        "exp_years": 5,
+        "current_company": "华为",
+        "education": "硕士",
+        "school": "浙江大学",
+        "major": "电子信息工程",
+        "salary_expect": "28-33万",
+        "contact": ""
+      },
+      "resume": [
+        {
+          "company": "华为海思",
+          "role": "验证工程师",
+          "period": "2020–2025",
+          "desc": "5G基带芯片功能验证，搭建Python自动化回归框架，减少人工介入60%"
+        }
+      ],
+      "cluster_result": {
+        "score": 87,
+        "matched_features_count": 38,
+        "top_features": ["uvm", "systemverilog", "python", "axi", "vcs"],
+        "feature_vector": {
+          "uvm": 1, "systemverilog": 1, "axi": 1,
+          "vcs": 1, "verdi": 1, "python": 1, "shell": 1, "linux": 1,
+          "soc验证": 1, "pcie": 0, "fpga原型验证": 0
+        },
+        "radar": {
+          "验证方法学": 85, "HDL语言": 88,
+          "总线协议": 75, "仿真工具": 82,
+          "编程能力": 90, "项目经验": 80
+        }
+      },
+      "match_positions": {
+        "芯片验证工程师": {"score": 87, "cost_value": "高", "note": "技能匹配高，薪资性价比优秀"},
+        "测试开发工程师": {"score": 80, "cost_value": "高", "note": "Python自动化能力强，可平行发展"}
+      },
+      "eval": {
+        "submitted_at": "",
+        "raw_input": "",
+        "pros": ["华为5年大型项目，Python自动化有落地案例", "薪资期望28-33万，性价比高于陈建国"],
+        "cons": ["PCIe高速接口经验有限", "有意向转管理，需确认匹配"],
+        "neutral": [],
+        "interview_questions": [
+          "回归框架解决了什么问题？规模多大？",
+          "PCIe如需快速上手，你的方案是什么？"
+        ],
+        "salary_extracted": "",
+        "ai_confidence": 0
+      },
+      "status": {
+        "stage": "tech_interview",
+        "interview_rounds": [
+          {"round": "技术面", "date": "2025-02-12", "result": "通过", "interviewer": "王工"}
+        ],
+        "background_check": false
+      },
+      "offer": null,
+      "archive": {"archived": false, "archive_reason": "", "recall_date": "", "recall_note": ""},
+      "timestamps": {
+        "created_at": "2025-02-05T10:00:00",
+        "eval_updated_at": "",
+        "offer_updated_at": ""
+      }
+    },
+
+    {
+      "id": "cand_003",
+      "basic": {
+        "name": "李珊珊",
+        "exp_years": 3,
+        "current_company": "中芯国际",
+        "education": "本科",
+        "school": "西安交通大学",
+        "major": "微电子",
+        "salary_expect": "20-25万",
+        "contact": ""
+      },
+      "resume": [
+        {
+          "company": "中芯国际",
+          "role": "验证工程师",
+          "period": "2022–2025",
+          "desc": "参与存储芯片功能验证，编写UVM testcase，执行回归测试"
+        }
+      ],
+      "cluster_result": {
+        "score": 71,
+        "matched_features_count": 22,
+        "top_features": ["uvm", "systemverilog", "python", "vcs", "linux"],
+        "feature_vector": {
+          "uvm": 1, "systemverilog": 1, "python": 1, "vcs": 1, "linux": 1,
+          "pcie": 0, "axi": 0, "fpga原型验证": 0, "形式验证": 0
+        },
+        "radar": {
+          "验证方法学": 70, "HDL语言": 72,
+          "总线协议": 55, "仿真工具": 65,
+          "编程能力": 75, "项目经验": 60
+        }
+      },
+      "match_positions": {
+        "芯片验证工程师":  {"score": 71, "cost_value": "中", "note": "年限偏短，潜力可期"},
+        "验证助理工程师": {"score": 88, "cost_value": "高", "note": "更适合当前段，可作培养岗"}
+      },
+      "eval": {
+        "submitted_at": "",
+        "raw_input": "",
+        "pros": ["中芯背景，工艺理解有优势，基础技能扎实"],
+        "cons": ["3年经验，复杂模块验证能力有限，需配mentor", "协议验证几乎空白，培训成本高"],
+        "neutral": [],
+        "interview_questions": [
+          "在中芯独立完成过哪些完整验证模块？",
+          "给你一个新协议模块，你会怎么写testplan？"
+        ],
+        "salary_extracted": "",
+        "ai_confidence": 0
+      },
+      "status": {
+        "stage": "screening",
+        "interview_rounds": [],
+        "background_check": false
+      },
+      "offer": null,
+      "archive": {"archived": false, "archive_reason": "", "recall_date": "", "recall_note": ""},
+      "timestamps": {
+        "created_at": "2025-02-08T11:00:00",
+        "eval_updated_at": "",
+        "offer_updated_at": ""
+      }
+    }
+  ]
+}

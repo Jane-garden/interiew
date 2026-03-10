@@ -1,0 +1,91 @@
+{
+  "_schema_version": "1.0",
+  "_comment": "企业内部数据 — 由前端「企业设置」录入，供review.py生成复盘使用。不依赖候选人，独立维护。",
+
+  "company": "宏利集团",
+  "department": "硬件研发部",
+  "updated_at": "2025-02-01",
+
+  "current_team": {
+    "_comment": "现有团队技能分布，key与feature_library.json的features字段对齐",
+    "headcount": 5,
+    "skill_coverage": {
+      "uvm": 0.85,
+      "systemverilog": 0.80,
+      "python": 0.82,
+      "axi": 0.70,
+      "vcs": 0.75,
+      "verdi": 0.72,
+      "linux": 0.80,
+      "pcie": 0.45,
+      "sva": 0.50,
+      "fpga原型验证": 0.30,
+      "形式验证": 0.25,
+      "ddr4": 0.40,
+      "c++": 0.32
+    },
+    "weak_skills": ["fpga原型验证", "形式验证", "pcie", "sva", "ddr4"],
+    "notes": "现有团队UVM/SV基础扎实，FPGA和形式验证方向严重不足"
+  },
+
+  "budget": {
+    "year": 2025,
+    "quarter": "Q2-Q3",
+    "total": 400000,
+    "unit": "CNY",
+    "breakdown": {
+      "headhunter_fee": 200000,
+      "hr_cost": 80000,
+      "interview_travel": 20000,
+      "background_check": 40000,
+      "misc": 20000,
+      "training_reserve": 40000
+    },
+    "used": 244000,
+    "notes": "Q3新增HC×2，按市场涨幅+8%预估缺口约¥8万"
+  },
+
+  "hiring_plan": [
+    {
+      "position": "芯片验证工程师",
+      "hc": 2,
+      "quarter": "Q2",
+      "status": "active",
+      "salary_ceiling": 400000,
+      "priority": "高"
+    },
+    {
+      "position": "产品经理",
+      "hc": 1,
+      "quarter": "Q3",
+      "status": "pending",
+      "salary_ceiling": 600000,
+      "priority": "中"
+    }
+  ],
+
+  "next_year_projects": [
+    {
+      "name": "PCIe 5.0验证平台",
+      "quarter": "2026-Q1",
+      "required_skills": ["pcie", "fpga原型验证", "uvm", "systemverilog"],
+      "required_hc": 2,
+      "notes": "当前团队PCIe覆盖率45%，不足以支撑，需提前引进"
+    },
+    {
+      "name": "形式验证体系建设",
+      "quarter": "2026-Q2",
+      "required_skills": ["形式验证", "sva", "systemverilog"],
+      "required_hc": 1,
+      "notes": "需要专项人才，现有团队几乎无经验"
+    }
+  ],
+
+  "market_baseline": {
+    "_comment": "来自stage1聚类结果，每次跑完自动更新",
+    "sample_count": 22,
+    "salary_median_5yr": 320000,
+    "salary_yoy_increase": 0.08,
+    "last_updated": "2025-01-31"
+  }
+}

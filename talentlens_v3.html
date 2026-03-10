@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentLens · 人才聚类分析系统</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=DM+Serif+Display:ital@0;1&display=swap');
+:root{
+  --bg:#0e0f0d;--sf:#161714;--s2:#1e1f1c;--s3:#242521;
+  --bd:rgba(255,255,255,.07);--gold:#c9a84c;
+  --gd:rgba(201,168,76,.09);--gl:rgba(201,168,76,.25);
+  --tx:#e8e4db;--dm:#5c5a54;--mid:#9a9890;
+  --gn:rgba(78,122,78,.12);--grn:#4e7a4e;
+  --rd:rgba(122,64,64,.12);--red:#7a4040;
+  --bl:rgba(58,96,138,.12);--blu:#3a608a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:'Noto Sans SC',sans-serif;overflow:hidden;display:flex;flex-direction:column}
+
+/* ── TOPBAR ── */
+.topbar{height:50px;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 24px;gap:0;flex-shrink:0;z-index:100}
+.brand{font-family:'DM Serif Display',serif;font-size:17px;color:var(--gold);margin-right:20px;letter-spacing:.3px}
+.nav{display:flex;height:100%}
+.ni{display:flex;align-items:center;padding:0 16px;font-size:12px;color:var(--dm);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;letter-spacing:.5px;white-space:nowrap}
+.ni:hover{color:var(--mid)}
+.ni.on{color:var(--gold);border-bottom-color:var(--gold)}
+.ni-badge{margin-left:5px;font-size:9px;padding:1px 5px;background:var(--gd);border:1px solid var(--gl);color:var(--gold)}
+.tb-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.btn{background:var(--gold);border:none;color:#0e0f0d;font-size:11px;font-weight:700;padding:6px 14px;cursor:pointer;font-family:'Noto Sans SC',sans-serif;letter-spacing:1px;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-o{background:none;border:1px solid var(--bd);color:var(--mid);font-size:11px;padding:5px 12px;cursor:pointer;font-family:'Noto Sans SC',sans-serif;transition:all .15s}
+.btn-o:hover{border-color:var(--mid);color:var(--tx)}
+.pos-badge{font-size:10px;padding:3px 10px;background:var(--gd);border:1px solid var(--gl);color:var(--gold);letter-spacing:1px}
+
+/* ── LAYOUT ── */
+.body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.view{display:none;flex:1;overflow:hidden}.view.on{display:flex}
+
+/* ── SHARED COMPONENTS ── */
+.panel{background:var(--sf);border:1px solid var(--bd);padding:16px 18px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.pt{font-size:9px;letter-spacing:2px;color:var(--dm);text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.pt::before{content:'';width:3px;height:3px;background:var(--gold);border-radius:50%}
+.kpi{background:var(--sf);border:1px solid var(--bd);padding:13px 15px}
+.kl{font-size:9px;color:var(--dm);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.kv{font-family:'DM Serif Display',serif;font-size:24px;color:var(--gold);line-height:1}
+.ks{font-size:10px;color:var(--dm);margin-top:3px}
+.sc{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:18px;font-size:11px;font-weight:700;padding:0 5px}
+.sc.hi{color:#7ab87a;background:var(--gn);border:1px solid rgba(78,122,78,.35)}
+.sc.md{color:var(--gold);background:var(--gd);border:1px solid var(--gl)}
+.sc.lo{color:#b07070;background:var(--rd);border:1px solid rgba(122,64,64,.35)}
+.tag{font-size:10px;padding:2px 7px;border:1px solid var(--bd);color:var(--dm)}
+.tag.m{border-color:var(--gl);color:var(--gold);background:var(--gd)}
+.divider{height:1px;background:var(--bd);margin:12px 0}
+
+/* ── VIEW 1: CLUSTER ── */
+#v-cluster{flex-direction:column;overflow-y:auto;padding:20px 24px}
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.cl-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.hm-row{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.hm-p{font-size:9px;width:10px;text-align:center;flex-shrink:0}
+.hm-p.p1{color:var(--gold)}.hm-p.p2{color:var(--mid)}.hm-p.p3{color:var(--dm)}
+.hm-nm{font-size:10px;color:var(--mid);width:100px;flex-shrink:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-tr{flex:1;height:16px;background:var(--s2);position:relative;cursor:pointer}
+.hm-fl{height:100%;position:relative;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.hm-fl::after{content:attr(data-v);position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:9px;color:rgba(14,15,13,.85);font-weight:700}
+.hm-n{font-size:9px;color:var(--dm);width:20px;text-align:right;flex-shrink:0}
+.mt{width:100%;border-collapse:collapse;font-size:11px}
+.mt th{padding:5px 9px;font-size:9px;letter-spacing:1.5px;color:var(--dm);border-bottom:1px solid var(--bd);font-weight:400;text-align:left;background:var(--sf);position:sticky;top:0;white-space:nowrap}
+.mt td{padding:6px 9px;border-bottom:1px solid rgba(255,255,255,.035);vertical-align:middle}
+.mt tr:hover td{background:rgba(255,255,255,.02)}
+.dot{width:8px;height:8px;border-radius:50%;display:block;margin:0 auto}
+.dot.y{background:var(--gold);opacity:.8}.dot.n{background:var(--s3)}
+.clink{color:var(--tx);font-weight:500;cursor:pointer;font-size:11px}
+.clink:hover{color:var(--gold)}
+
+/* ── VIEW 2: PROFILE ── */
+#v-profile{flex-direction:row}
+.pl-left{width:240px;border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0}
+.pl-mid{flex:1;overflow-y:auto;padding:20px 22px}
+.pl-right{width:280px;border-left:1px solid var(--bd);overflow-y:auto;padding:16px}
+
+/* left col */
+.lc-top{padding:12px 14px;border-bottom:1px solid var(--bd)}
+.lc-ttl{font-size:9px;letter-spacing:2px;color:var(--dm);text-transform:uppercase;margin-bottom:9px}
+.eval-ta{width:100%;background:var(--s2);border:1px solid var(--bd);color:var(--tx);font-size:11px;padding:9px 11px;font-family:'Noto Sans SC',sans-serif;resize:none;height:90px;outline:none;line-height:1.7;transition:border-color .18s}
+.eval-ta:focus{border-color:var(--gl)}
+.eval-ta::placeholder{color:var(--dm);font-size:10px}
+.ia-row{display:flex;gap:5px;margin-top:7px}
+.ia-btn{display:flex;align-items:center;gap:4px;padding:4px 9px;border:1px solid var(--bd);color:var(--dm);font-size:10px;cursor:pointer;transition:all .12s;background:none;font-family:'Noto Sans SC',sans-serif}
+.ia-btn:hover{border-color:var(--mid);color:var(--mid)}
+.sub-btn{margin-left:auto;background:var(--gold);border:none;color:#0e0f0d;font-size:10px;font-weight:700;padding:4px 11px;cursor:pointer;font-family:'Noto Sans SC',sans-serif;transition:opacity .12s}
+.sub-btn:hover{opacity:.85}
+.ai-proc{display:none;align-items:center;gap:6px;padding:7px 9px;background:var(--gd);border:1px solid var(--gl);font-size:10px;color:var(--gold);margin-top:6px}
+.ai-proc.on{display:flex}
+.pdot{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:pulse 1s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.15}}
+.ai-q{display:none;padding:9px 11px;background:var(--s2);border:1px solid var(--bd);border-left:2px solid var(--gold);margin-top:6px}
+.ai-q.on{display:block}
+.ai-q-txt{font-size:10px;color:var(--mid);line-height:1.6;margin-bottom:7px}
+.qbs{display:flex;flex-wrap:wrap;gap:4px}
+.qb{font-size:10px;padding:3px 8px;border:1px solid var(--gl);color:var(--gold);cursor:pointer;transition:background .1s}
+.qb:hover{background:var(--gd)}
+
+/* cand list */
+.cl-list{flex:1;overflow-y:auto;padding:6px 0}
+.cl-item{display:flex;align-items:center;gap:9px;padding:7px 14px;cursor:pointer;transition:background .1s;border-left:2px solid transparent}
+.cl-item:hover{background:rgba(255,255,255,.02)}
+.cl-item.on{background:var(--gd);border-left-color:var(--gold)}
+.cl-av{width:28px;height:28px;background:var(--s2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:12px;color:var(--gold);flex-shrink:0}
+.cl-item.on .cl-av{background:var(--gd);border-color:var(--gl)}
+.cl-nm{font-size:12px;font-weight:500}
+.cl-sb{font-size:9px;color:var(--dm);margin-top:1px}
+.cl-sc{margin-left:auto;font-family:'DM Serif Display',serif;font-size:13px;flex-shrink:0}
+.cl-sc.hi{color:#7ab87a}.cl-sc.md{color:var(--gold)}.cl-sc.lo{color:#c07070}
+
+/* role tabs */
+.role-bar{display:flex;border-bottom:1px solid var(--bd);flex-shrink:0}
+.rb{padding:7px 14px;font-size:10px;color:var(--dm);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;letter-spacing:.5px}
+.rb:hover{color:var(--mid)}.rb.on{color:var(--gold);border-bottom-color:var(--gold)}
+
+/* profile mid sections */
+.sec{margin-bottom:18px}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--bd);margin-bottom:11px}
+.sec-t{font-size:9px;letter-spacing:2px;color:var(--dm);text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.sec-t::before{content:'';width:3px;height:3px;background:var(--gold);border-radius:50%}
+.sec-ed{font-size:10px;color:var(--dm);cursor:pointer;transition:color .12s}.sec-ed:hover{color:var(--gold)}
+.rt-item{display:flex;gap:11px;padding-bottom:14px;position:relative}
+.rt-item:not(:last-child)::before{content:'';position:absolute;left:4px;top:10px;width:1px;bottom:0;background:var(--bd)}
+.rt-dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--gl);background:var(--gd);flex-shrink:0;margin-top:3px}
+.rt-co{font-size:13px;font-weight:600;margin-bottom:1px}
+.rt-role{font-size:11px;color:var(--gold);margin-bottom:2px}
+.rt-pd{font-size:9px;color:var(--dm);margin-bottom:4px}
+.rt-desc{font-size:11px;color:var(--mid);line-height:1.7}
+.mtable{width:100%;border-collapse:collapse}
+.mtable th{padding:5px 9px;font-size:9px;letter-spacing:1.5px;color:var(--dm);border-bottom:1px solid var(--bd);font-weight:400;text-align:left}
+.mtable td{padding:8px 9px;border-bottom:1px solid rgba(255,255,255,.03);font-size:11px;vertical-align:middle}
+.mtable tr.hl td{background:rgba(201,168,76,.035)}
+.pi{display:flex;gap:8px;padding:8px 10px;font-size:11px;line-height:1.65;margin-bottom:4px}
+.pi.pro{background:var(--gn);border-left:2px solid var(--grn)}
+.pi.con{background:var(--rd);border-left:2px solid var(--red)}
+.pi.neu{background:var(--bl);border-left:2px solid rgba(58,96,138,.5)}
+
+/* locked */
+.locked{background:rgba(255,255,255,.02);border:1px solid var(--bd);padding:18px;position:relative;overflow:hidden;margin-bottom:18px}
+.lk-blur{opacity:.12;pointer-events:none;user-select:none}
+.lk-mask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(14,15,13,.6);backdrop-filter:blur(3px)}
+.lk-ico{font-size:16px;opacity:.35}
+.lk-msg{font-size:10px;color:var(--dm);text-align:center;line-height:1.6}
+.lk-cta{font-size:10px;padding:3px 11px;border:1px solid var(--bd);color:var(--dm);margin-top:2px;cursor:pointer;transition:all .12s}
+.lk-cta:hover{border-color:var(--gl);color:var(--gold)}
+
+/* offer */
+.og{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px}
+.og-card{padding:10px 12px;background:var(--s2);border:1px solid var(--bd)}
+.og-l{font-size:9px;color:var(--dm);letter-spacing:1.5px;margin-bottom:3px;text-transform:uppercase}
+.og-v{font-family:'DM Serif Display',serif;font-size:18px}
+.og-v.g{color:var(--gold)}.og-v.gn{color:#7ab87a;font-size:13px;padding-top:3px}
+.tr{display:flex;align-items:center;gap:9px;padding:7px 11px;margin-bottom:4px;background:var(--bl);border-left:2px solid rgba(58,96,138,.4)}
+.tr-p{font-size:9px;font-weight:700;letter-spacing:1px;flex-shrink:0}
+.tr-p.hi{color:#5a8a5a}.tr-p.md{color:var(--gold)}.tr-p.lo{color:#6a9acc}
+
+/* right col */
+.rv{display:none}.rv.on{display:block}
+.sb{padding:12px 14px;background:var(--gd);border:1px solid var(--gl);margin-bottom:11px}
+.sb-num{font-family:'DM Serif Display',serif;font-size:44px;color:var(--gold);line-height:1}
+.sb-t{font-size:13px;font-weight:600;margin-bottom:1px}
+.sb-s{font-size:10px;color:var(--dm)}
+.radar-box{height:180px;margin-bottom:11px}
+.ss{margin-bottom:13px}
+.ss-t{font-size:9px;letter-spacing:2px;color:var(--dm);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.ss-t::before{content:'';width:3px;height:3px;background:var(--gold);border-radius:50%;flex-shrink:0}
+.iq-item{display:flex;gap:7px;padding:6px 0;border-bottom:1px solid var(--bd)}
+.iq-item:last-child{border-bottom:none}
+.iq-n{width:15px;height:15px;background:var(--gd);border:1px solid var(--gl);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--gold);flex-shrink:0}
+.iq-t{font-size:10px;color:var(--mid);line-height:1.6}
+
+/* ── VIEW 3: REVIEW ── */
+#v-review{flex-direction:column;overflow-y:auto;padding:20px 24px}
+.rv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.rv-card{background:var(--sf);border:1px solid var(--bd);padding:14px 16px}
+.rv-ico{font-size:16px;margin-bottom:7px}
+.rv-ttl{font-size:12px;font-weight:600;margin-bottom:3px}
+.rv-body{font-size:11px;color:var(--mid);line-height:1.7;margin-bottom:7px}
+.rv-tag{display:inline-block;font-size:9px;padding:2px 7px;border:1px solid;letter-spacing:1px;text-transform:uppercase}
+.rv-tag.w{border-color:rgba(201,168,76,.4);color:var(--gold);background:var(--gd)}
+.rv-tag.a{border-color:rgba(122,64,64,.4);color:#c07070;background:var(--rd)}
+.rv-tag.ok{border-color:rgba(78,122,78,.4);color:#7ab87a;background:var(--gn)}
+.rv-tag.i{border-color:var(--bd);color:var(--dm)}
+.rv-act{font-size:10px;color:var(--gold);margin-top:7px;cursor:pointer;display:inline-block}
+.rv-act:hover{text-decoration:underline}
+
+/* gap bars */
+.gap-row{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.gap-nm{font-size:10px;color:var(--mid);width:90px;flex-shrink:0}
+.gap-track{flex:1;height:5px;background:var(--s2);position:relative}
+.gap-have{height:100%;background:var(--gold)}
+.gap-need{position:absolute;top:0;right:0;height:100%;background:rgba(122,64,64,.45)}
+.gap-val{font-size:9px;width:36px;text-align:right;flex-shrink:0}
+.gap-val.ok{color:#7ab87a}.gap-val.mid{color:var(--gold)}.gap-val.lo{color:#c07070}
+
+/* reminder list */
+.rm{display:flex;gap:11px;padding:10px 13px;margin-bottom:7px;border:1px solid var(--bd);cursor:pointer;transition:border-color .12s}
+.rm:hover{border-color:var(--gl)}
+.rm.urg{border-color:rgba(122,64,64,.3);background:var(--rd)}
+.rm.warm{border-color:var(--gl);background:var(--gd)}
+.rm-l{flex:1}
+.rm-ttl{font-size:12px;font-weight:500;margin-bottom:2px}
+.rm-desc{font-size:11px;color:var(--mid);line-height:1.6}
+.rm-meta{font-size:9px;color:var(--dm);margin-top:3px}
+.rm-badge{font-size:9px;padding:2px 8px;border:1px solid;letter-spacing:1px;text-transform:uppercase;flex-shrink:0;align-self:flex-start}
+.rm-badge.r{border-color:rgba(122,64,64,.5);color:#c07070}
+.rm-badge.g{border-color:var(--gl);color:var(--gold)}
+.rm-badge.gn{border-color:rgba(78,122,78,.5);color:#7ab87a}
+.rm-badge.gr{border-color:var(--bd);color:var(--dm)}
+
+/* ── SETTINGS OVERLAY ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(14,15,13,.7);z-index:200;align-items:center;justify-content:center}
+.overlay.on{display:flex}
+.modal{background:var(--sf);border:1px solid var(--gl);padding:24px 28px;width:500px;max-height:80vh;overflow-y:auto}
+.modal-t{font-family:'DM Serif Display',serif;font-size:18px;color:var(--gold);margin-bottom:4px}
+.modal-s{font-size:11px;color:var(--dm);margin-bottom:20px}
+.field{margin-bottom:14px}
+.field-l{font-size:10px;color:var(--dm);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px}
+.field input,.field textarea,.field select{width:100%;background:var(--s2);border:1px solid var(--bd);color:var(--tx);font-size:12px;padding:8px 11px;font-family:'Noto Sans SC',sans-serif;outline:none;transition:border-color .15s}
+.field input:focus,.field textarea:focus{border-color:var(--gl)}
+.field textarea{resize:none;height:70px;line-height:1.7}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fa{animation:fu .25s ease forwards}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--bd)}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand">TalentLens</div>
+  <div class="nav">
+    <div class="ni on" onclick="goView(this,'cluster')">市场聚类</div>
+    <div class="ni" onclick="goView(this,'profile')">
+      候选人档案<span class="ni-badge">3</span>
+    </div>
+    <div class="ni" onclick="goView(this,'review')">年度人才复盘</div>
+  </div>
+  <div class="tb-r">
+    <span class="pos-badge" id="posBadge">芯片验证工程师 · 22份样本</span>
+    <button class="btn-o" onclick="openSettings()">企业设置</button>
+  </div>
+</div>
+
+<div class="body">
+
+<!-- ══════════════════════════════════
+     VIEW 1 · 市场聚类
+══════════════════════════════════ -->
+<div class="view on" id="v-cluster">
+  <div style="flex:1;overflow-y:auto;padding:20px 24px">
+    <div class="kpi-row fa">
+      <div class="kpi"><div class="kl">样本简历</div><div class="kv">22</div><div class="ks">市场样本</div></div>
+      <div class="kpi"><div class="kl">识别技能</div><div class="kv">63</div><div class="ks">含12动态扩展</div></div>
+      <div class="kpi"><div class="kl">高频核心技能</div><div class="kv">8</div><div class="ks">出现率&gt;75%</div></div>
+      <div class="kpi"><div class="kl">市场薪资中位</div><div class="kv" style="font-size:16px;padding-top:4px">¥32万</div><div class="ks">5年经验基准 ↑8%</div></div>
+      <div class="kpi"><div class="kl">候选人均分</div><div class="kv">75</div><div class="ks">本批6人</div></div>
+    </div>
+
+    <div class="cl-grid">
+      <div class="panel">
+        <div class="ph"><div class="pt">技能频率 · 市场权重</div><span style="font-size:9px;color:var(--dm)">★必须 · 重要 ○辅助</span></div>
+        <div id="heatmap"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div class="pt">类别覆盖</div></div>
+        <div id="catBars"></div>
+        <div class="divider"></div>
+        <div class="ph" style="margin-bottom:8px"><div class="pt">JD 建议</div></div>
+        <div style="font-size:11px;color:var(--mid);line-height:1.9">
+          <div style="margin-bottom:5px"><span style="color:var(--tx);font-weight:600">必须项</span><br>UVM · SystemVerilog · Python · AXI总线 · VCS/Verdi</div>
+          <div><span style="color:var(--tx);font-weight:600">加分项</span><br>PCIe · FPGA原型验证 · 形式验证</div>
+          <div style="margin-top:9px;padding:7px 9px;background:var(--gd);border:1px solid var(--gl);font-size:10px;color:var(--gold);line-height:1.6">基于22份市场样本聚类<br>非主观经验判断</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div class="pt">权重分布</div></div>
+        <div id="weightChart" style="height:290px"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:12px">
+      <div class="ph">
+        <div class="pt">候选人 × 核心技能矩阵</div>
+        <span style="font-size:10px;color:var(--gold);cursor:pointer" onclick="goView(document.querySelectorAll('.ni')[1],'profile')">查看完整档案 →</span>
+      </div>
+      <div style="overflow-x:auto"><table class="mt" id="clMatrix"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     VIEW 2 · 候选人档案
+══════════════════════════════════ -->
+<div class="view" id="v-profile">
+  <!-- LEFT -->
+  <div class="pl-left">
+    <div class="lc-top">
+      <div class="lc-ttl">面试评价输入</div>
+      <textarea class="eval-ta" id="evalTa" placeholder="粘贴面试笔记或描述表现…&#10;AI自动提取，信息不足才追问"></textarea>
+      <div class="ia-row">
+        <label class="ia-btn"><input type="file" accept="image/*" style="display:none" onchange="handleImg(this)">📷 图片</label>
+        <label class="ia-btn"><input type="file" accept=".txt,.pdf" style="display:none" onchange="handleFile(this)">📄 文件</label>
+        <button class="sub-btn" onclick="submitEval()">AI处理 →</button>
+      </div>
+      <div class="ai-proc" id="aiProc"><span class="pdot"></span><span id="aiProcTxt">提取结构化信息…</span></div>
+      <div class="ai-q" id="aiQ">
+        <div class="ai-q-txt" id="aiQTxt"></div>
+        <div class="qbs" id="aiQBtns"></div>
+      </div>
+    </div>
+    <div class="cl-list" id="candList"></div>
+  </div>
+
+  <!-- MID -->
+  <div class="pl-mid" id="profileMid"></div>
+
+  <!-- RIGHT -->
+  <div class="pl-right">
+    <div class="role-bar">
+      <div class="rb on" onclick="switchRole(this,'iw')">面试官</div>
+      <div class="rb" onclick="switchRole(this,'hr')">HR</div>
+      <div class="rb" onclick="switchRole(this,'dept')">部门</div>
+    </div>
+    <div style="padding-top:12px">
+      <!-- 面试官 -->
+      <div class="rv on" id="rv-iw">
+        <div class="sb" id="sbBox">
+          <div style="display:flex;align-items:flex-start;gap:10px">
+            <div><div style="font-size:9px;color:var(--dm);letter-spacing:1.5px;margin-bottom:2px">综合评分</div><div class="sb-num" id="sbNum">—</div></div>
+            <div style="padding-top:2px"><div class="sb-t" id="sbTitle">—</div><div class="sb-s" id="sbSub">—</div></div>
+          </div>
+        </div>
+        <div class="radar-box"><div id="radarChart" style="width:100%;height:100%"></div></div>
+        <div class="ss"><div class="ss-t">匹配技能</div><div style="display:flex;flex-wrap:wrap;gap:4px" id="skillRow"></div></div>
+        <div class="ss"><div class="ss-t">面试追问建议</div><div id="iqList"></div></div>
+      </div>
+      <!-- HR -->
+      <div class="rv" id="rv-hr">
+        <div class="ss" style="margin-top:0">
+          <div class="ss-t">薪资谈判</div>
+          <div style="padding:10px 12px;background:var(--gd);border:1px solid var(--gl);margin-bottom:8px">
+            <div style="font-size:9px;color:var(--dm);letter-spacing:1.5px;margin-bottom:3px">建议区间</div>
+            <div style="font-family:'DM Serif Display',serif;font-size:20px;color:var(--gold)" id="hrSalary">—</div>
+            <div style="font-size:10px;color:var(--dm);margin-top:3px" id="hrHint">—</div>
+          </div>
+          <div style="font-size:11px;color:var(--mid);line-height:1.8;padding:9px 11px;background:var(--s2);border:1px solid var(--bd)" id="hrNotes">—</div>
+        </div>
+        <div class="ss">
+          <div class="ss-t">当前状态</div>
+          <div style="font-size:11px;color:var(--mid);line-height:1.8;padding:9px 11px;background:var(--s2);border:1px solid var(--bd)" id="hrStatus">—</div>
+        </div>
+      </div>
+      <!-- 部门 -->
+      <div class="rv" id="rv-dept">
+        <div class="ss" style="margin-top:0">
+          <div class="ss-t">技能补充价值</div>
+          <div style="font-size:11px;color:var(--mid);line-height:1.8;padding:9px 11px;background:var(--s2);border:1px solid var(--bd)" id="deptGap">—</div>
+        </div>
+        <div class="ss">
+          <div class="ss-t">引进价值评估</div>
+          <div style="font-size:11px;color:var(--mid);line-height:1.8;padding:9px 11px;background:var(--gd);border:1px solid var(--gl)" id="deptVal">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     VIEW 3 · 年度人才复盘
+══════════════════════════════════ -->
+<div class="view" id="v-review">
+  <div style="flex:1;overflow-y:auto;padding:20px 24px">
+    <div style="margin-bottom:14px;padding:10px 14px;background:var(--gd);border:1px solid var(--gl);font-size:11px;color:var(--mid);line-height:1.7">
+      <strong style="color:var(--tx)">数据来源说明：</strong>
+      复盘数据由三部分汇总生成 —— 
+      <span style="color:var(--gold)">市场聚类结果</span>（技能权重/薪资基准）+
+      <span style="color:var(--gold)">候选人档案</span>（评分/面试记录/Offer状态）+
+      <span style="color:var(--gold)">企业内部设置</span>（现有团队技能、预算、明年项目计划）。
+      如需更新企业内部数据，请点击右上角「企业设置」。
+    </div>
+
+    <div class="rv-grid fa">
+      <div class="rv-card"><div class="rv-ico">📅</div><div class="rv-ttl">人才复盘提醒</div><div class="rv-body">陈建国 · 入职满6个月<br>建议安排能力再评估，确认岗位匹配与成长轨迹，为年终晋升提供数据支撑</div><div><span class="rv-tag w">需复盘</span></div><div class="rv-act" onclick="goViewFromReview('profile',0)">打开档案 →</div></div>
+      <div class="rv-card"><div class="rv-ico">🚀</div><div class="rv-ttl">超前储备人才</div><div class="rv-body">赵雷 · 评分82 · 归档中<br>2026年Q1启动PCIe 5.0项目，其协议验证背景高度匹配，建议提前沟通意向</div><div><span class="rv-tag ok">可升级</span></div><div class="rv-act">起草联系邮件 →</div></div>
+      <div class="rv-card"><div class="rv-ico">⚠️</div><div class="rv-ttl">预算预警</div><div class="rv-body">Q3新增HC×2，市场薪资涨幅+8%<br>现有预算¥40万，预估缺口¥8万，建议本周内提交追加申请</div><div><span class="rv-tag a">需追加</span></div><div class="rv-act" onclick="openSettings()">更新预算设置 →</div></div>
+      <div class="rv-card"><div class="rv-ico">🧩</div><div class="rv-ttl">技能缺口·需引进</div><div class="rv-body">FPGA原型验证 · 形式验证<br>团队覆盖率低于市场均值30%+，建议Q3专项引进或内部培训提升</div><div><span class="rv-tag a">需引进</span></div><div class="rv-act">查看缺口分析 →</div></div>
+      <div class="rv-card"><div class="rv-ico">🔮</div><div class="rv-ttl">明年项目前瞻</div><div class="rv-body">2026年Q1拟启动PCIe 5.0验证项目<br>当前团队PCIe覆盖率45%，不足以支撑，需提前引进或联系储备候选人</div><div><span class="rv-tag i">前瞻</span></div><div class="rv-act">查看项目需求匹配 →</div></div>
+      <div class="rv-card"><div class="rv-ico">📐</div><div class="rv-ttl">职位调整建议</div><div class="rv-body">建议Q4新增验证架构师岗位<br>陈建国2年后具备条件，可同步外部物色候选人进入人才库</div><div><span class="rv-tag w">待规划</span></div><div class="rv-act">打开职位规划 →</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="panel">
+        <div class="ph"><div class="pt">团队技能缺口</div><span style="font-size:9px;color:var(--dm)">团队现有 vs 市场基准</span></div>
+        <div id="skillGap"></div>
+        <div style="display:flex;gap:14px;margin-top:10px;font-size:9px;color:var(--dm)">
+          <span><span style="display:inline-block;width:7px;height:7px;background:var(--gold);margin-right:4px"></span>团队已有</span>
+          <span><span style="display:inline-block;width:7px;height:7px;background:rgba(122,64,64,.5);margin-right:4px"></span>市场缺口</span>
+        </div>
+        <div style="margin-top:10px;padding:8px 10px;background:var(--s2);border:1px solid var(--bd);font-size:10px;color:var(--dm);line-height:1.6">
+          企业内部技能数据来自「企业设置」，可随时更新团队现有技能分布。
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div class="pt">行动建议 · 优先级排序</div></div>
+        <div id="reminders"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .body -->
+
+<!-- ══════════════════════════════════
+     SETTINGS OVERLAY
+══════════════════════════════════ -->
+<div class="overlay" id="settingsOverlay" onclick="closeIfBg(event)">
+  <div class="modal">
+    <div class="modal-t">企业内部数据设置</div>
+    <div class="modal-s">这些数据与市场聚类结果合并，生成年度复盘的预警与建议</div>
+    <div class="field">
+      <div class="field-l">当前招聘职位</div>
+      <input type="text" value="芯片验证工程师" id="set-pos">
+    </div>
+    <div class="field">
+      <div class="field-l">年度招聘预算（万元）</div>
+      <input type="text" value="40" placeholder="例：40">
+    </div>
+    <div class="field">
+      <div class="field-l">现有团队核心技能（逗号分隔）</div>
+      <textarea placeholder="例：UVM, SystemVerilog, Python, AXI总线, VCS">UVM, SystemVerilog, Python, AXI总线, VCS, Verdi, Linux</textarea>
+    </div>
+    <div class="field">
+      <div class="field-l">现有团队薄弱技能（逗号分隔）</div>
+      <textarea placeholder="例：FPGA原型验证, 形式验证, PCIe">FPGA原型验证, 形式验证, PCIe, SVA断言</textarea>
+    </div>
+    <div class="field">
+      <div class="field-l">明年重点项目计划</div>
+      <textarea placeholder="例：2026年Q1启动PCIe 5.0验证项目，需要2名有PCIe经验的验证工程师">2026年Q1启动PCIe 5.0验证项目，需要2名有PCIe经验的验证工程师</textarea>
+    </div>
+    <div class="field">
+      <div class="field-l">团队规模 & 当前缺口</div>
+      <input type="text" value="现有5人，Q3新增HC×2">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-o" onclick="closeSettings()">取消</button>
+      <button class="btn" onclick="saveSettings()">保存 · 更新复盘</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════
+// SHARED DATA
+// ══════════════════════════════════
+const SKILLS=[
+  {n:'UVM',pri:1,cnt:20,pct:91},{n:'SystemVerilog',pri:1,cnt:19,pct:86},
+  {n:'Python',pri:1,cnt:18,pct:82},{n:'AXI总线',pri:1,cnt:17,pct:77},
+  {n:'VCS',pri:3,cnt:17,pct:77},{n:'Verilog',pri:1,cnt:16,pct:73},
+  {n:'SoC验证',pri:1,cnt:15,pct:68},{n:'Verdi',pri:3,cnt:14,pct:64},
+  {n:'Linux',pri:2,cnt:14,pct:64},{n:'回归测试',pri:2,cnt:13,pct:59},
+  {n:'功能覆盖率',pri:1,cnt:12,pct:55},{n:'SVA',pri:1,cnt:11,pct:50},
+  {n:'PCIe',pri:1,cnt:10,pct:45},{n:'FPGA原型验证',pri:1,cnt:8,pct:36},
+  {n:'形式验证',pri:2,cnt:7,pct:32},{n:'C++',pri:1,cnt:7,pct:32},
+];
+const CATS=[
+  {n:'验证方法学',have:85,base:90},{n:'HDL/SV语言',have:80,base:85},
+  {n:'总线协议',have:70,base:80},{n:'脚本语言',have:82,base:78},
+  {n:'仿真工具',have:75,base:75},{n:'FPGA/形式验证',have:30,base:60},
+];
+const MTX_SKILLS=['UVM','SystemVerilog','AXI总线','PCIe','VCS','Python','SoC验证','SVA','FPGA原型验证','形式验证'];
+const CANDS=[
+  {id:0,name:'陈建国',exp:'7年',from:'台积电',status:'offer',score:93,
+   skills:['UVM','SystemVerilog','AXI总线','PCIe','VCS','Verdi','Python','SoC验证','SVA'],
+   radar:[95,90,85,88,80,95],
+   resume:[{co:'台积电',role:'资深验证工程师',period:'2018–2025',desc:'主导SoC级功能验证平台，PCIe 5.0/DDR5接口验证覆盖率98%，带领3人小组'},
+           {co:'联发科',role:'验证工程师',period:'2016–2018',desc:'手机SoC基带模块UVM testbench开发，独立负责协议子模块验证'}],
+   basic:'硕士 · 成都电子科技大学 · 微电子 · 期望35–40万',
+   match:[{pos:'芯片验证工程师',sc:93,vp:'高',note:'核心技能全覆盖，7年经验超达标'},
+          {pos:'IP验证工程师',sc:85,vp:'高',note:'协议验证经验直接对口'},
+          {pos:'验证架构师（2年后）',sc:72,vp:'中',note:'潜力充足，管理深度不足'}],
+   pros:[{t:'pro',v:'台积电7年SoC验证，UVM/SV功底扎实，可独立主导'},
+         {t:'pro',v:'PCIe/DDR高速接口经验与本岗直接对口'},
+         {t:'pro',v:'单家公司稳定7年，团队融入风险低'},
+         {t:'con',v:'FPGA原型验证薄弱，需2–4周补训'},
+         {t:'con',v:'期望薪资35–40万，处预算上限'},
+         {t:'neu',v:'另有竞争Offer，建议3日内给出意向'}],
+   iqs:['PCIe验证覆盖率如何收敛？举一个卡点案例。','SoC平台中你负责哪些UVM component？','FPGA板级调试有无实际经历？'],
+   salary:'¥33–38万',salaryHint:'首轮报价¥34万，留5%空间',
+   hrNotes:'关注点：技术成长与项目挑战度\n筹码：产品线扩张、内部晋升通道\n风险：另有竞争Offer，3日内响应',
+   hrStatus:'技术面✓ 总监面✓ 背调✓\n当前：Offer谈判中',
+   deptGap:'引入后团队PCIe覆盖率45%→68%，补足核心缺口，可担任协议验证技术标杆',
+   deptVal:'薪资¥36万+培训¥0.5万\n预计缩短下项目验证周期约15%\n优先级：最高',
+   offerData:{salary:'¥36万',saving:'较预算上限节省¥4万',
+     trains:[{title:'FPGA/Vivado板级调试',week:'第2–4周',pri:'hi'},
+             {title:'内部RTL规范与工具链',week:'第1周',pri:'hi'},
+             {title:'参与现有项目design review',week:'第4–8周',pri:'md'}],
+     note:'入职沟通重点介绍产品线扩张规划，满足其技术成长诉求。'}},
+  {id:1,name:'张明宇',exp:'5年',from:'华为',status:'review',score:87,
+   skills:['UVM','SystemVerilog','VCS','Verdi','Python','AXI总线','SoC验证','Linux'],
+   radar:[85,88,75,82,90,80],
+   resume:[{co:'华为海思',role:'验证工程师',period:'2020–2025',desc:'5G基带芯片验证，搭建Python自动化回归框架，减少人工60%'}],
+   basic:'硕士 · 浙江大学 · 电子信息 · 期望28–33万',
+   match:[{pos:'芯片验证工程师',sc:87,vp:'高',note:'技能匹配高，性价比优秀'},
+          {pos:'测试开发工程师',sc:80,vp:'高',note:'Python自动化能力强'}],
+   pros:[{t:'pro',v:'华为5年大型项目，Python自动化有落地案例'},
+         {t:'pro',v:'薪资期望28–33万，性价比高于陈建国'},
+         {t:'con',v:'PCIe高速接口经验有限'},
+         {t:'con',v:'有意向转管理，需确认匹配'}],
+   iqs:['回归框架解决了什么问题？规模多大？','PCIe如需快速上手，你的方案是什么？'],
+   salary:'¥28–33万',salaryHint:'市场中位，谈判空间较大',
+   hrNotes:'关注点：技术氛围与成长路径\n筹码：项目挑战度\n注意：确认管理诉求',
+   hrStatus:'技术面✓\n当前：等待总监面安排',
+   deptGap:'Python自动化填补团队空白，AXI验证可立即上手，PCIe需3–6个月培养',
+   deptVal:'薪资¥30万+培训¥0.8万\n自动化建设价值：年节省约0.5人力\n优先级：高',
+   offerData:null},
+  {id:2,name:'李珊珊',exp:'3年',from:'中芯国际',status:'new',score:71,
+   skills:['UVM','SystemVerilog','Python','VCS','Linux'],
+   radar:[70,72,55,65,75,60],
+   resume:[{co:'中芯国际',role:'验证工程师',period:'2022–2025',desc:'存储芯片功能验证，编写UVM testcase，执行回归测试'}],
+   basic:'本科 · 西安交通大学 · 微电子 · 期望20–25万',
+   match:[{pos:'芯片验证工程师',sc:71,vp:'中',note:'年限偏短，潜力可期'},
+          {pos:'验证助理工程师',sc:88,vp:'高',note:'更适合当前段，可作培养岗'}],
+   pros:[{t:'pro',v:'中芯背景，工艺理解有优势，基础技能扎实'},
+         {t:'con',v:'3年经验，复杂模块验证能力有限，需配mentor'},
+         {t:'con',v:'协议验证几乎空白，培训成本高'}],
+   iqs:['在中芯独立完成过哪些完整验证模块？','给你一个新协议模块，你会怎么写testplan？'],
+   salary:'¥20–24万',salaryHint:'建议从¥21万开始',
+   hrNotes:'培养型候选人，薪资谈判留足培训成本',
+   hrStatus:'HR初筛✓\n当前：等待技术面安排',
+   deptGap:'当前技能与岗位有明显缺口，需系统培训，适合中长期梯队培养',
+   deptVal:'薪资¥22万+培训¥2万\n即战力评估：低（6–12个月成长期）\n优先级：中（梯队补充）',
+   offerData:null},
+];
+
+// ══════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════
+let wc=null,radarInst=null,curIdx=0,aiStep=0;
+
+function goView(el,id){
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById('v-'+id).classList.add('on');
+  if(id==='cluster') setTimeout(()=>buildWeightChart(),60);
+  if(id==='profile') loadCand(curIdx);
+  if(id==='review') buildReview();
+}
+function goViewFromReview(id,candIdx){
+  curIdx=candIdx;
+  const navItems=document.querySelectorAll('.ni');
+  goView(navItems[1],id);
+}
+
+// ══════════════════════════════════
+// VIEW 1: CLUSTER
+// ══════════════════════════════════
+function buildHeatmap(){
+  const el=document.getElementById('heatmap');
+  const ico={1:'★',2:'·',3:'○'};
+  const col=p=>p>=80?'#c9a84c':p>=60?'#9a7832':p>=40?'#6a5020':p>=25?'#4a3810':'#2a2208';
+  el.innerHTML=SKILLS.map(s=>`
+    <div class="hm-row">
+      <span class="hm-p p${s.pri}">${ico[s.pri]}</span>
+      <span class="hm-nm">${s.n}</span>
+      <div class="hm-tr"><div class="hm-fl" style="width:${s.pct}%;background:${col(s.pct)}" data-v="${s.pct}%"></div></div>
+      <span class="hm-n">${s.cnt}</span>
+    </div>`).join('');
+}
+function buildCatBars(){
+  document.getElementById('catBars').innerHTML=CATS.map(c=>`
+    <div style="margin-bottom:9px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+        <span style="font-size:10px;color:var(--mid)">${c.n}</span>
+        <span style="font-size:9px;color:${c.have>=c.base?'#7ab87a':'#c07070'}">${c.have}%</span>
+      </div>
+      <div style="height:3px;background:var(--s2)"><div style="height:100%;background:var(--gold);width:${c.have}%"></div></div>
+    </div>`).join('');
+}
+function buildWeightChart(){
+  const el=document.getElementById('weightChart');
+  if(!el)return;
+  if(wc){wc.dispose();wc=null;}
+  wc=echarts.init(el);
+  const top=SKILLS.slice(0,10);
+  wc.setOption({
+    backgroundColor:'transparent',
+    tooltip:{trigger:'axis',backgroundColor:'#1e1f1c',borderColor:'rgba(201,168,76,.3)',textStyle:{color:'#e8e4db',fontSize:11}},
+    grid:{top:8,bottom:58,left:8,right:8,containLabel:true},
+    xAxis:{type:'category',data:top.map(s=>s.n),axisLabel:{color:'#5c5a54',fontSize:9,rotate:38,interval:0},axisLine:{lineStyle:{color:'rgba(255,255,255,.07)'}}},
+    yAxis:{type:'value',axisLabel:{color:'#5c5a54',fontSize:9,formatter:v=>v+'%'},splitLine:{lineStyle:{color:'rgba(255,255,255,.04)'}},axisLine:{show:false}},
+    series:[{type:'bar',data:top.map(s=>s.pct),barWidth:13,
+      itemStyle:{color:p=>p.data>=75?'#c9a84c':p.data>=50?'rgba(201,168,76,.5)':'rgba(201,168,76,.25)'}}]
+  });
+}
+function buildClMatrix(){
+  const thead=`<thead><tr><th>候选人</th><th>评分</th>${MTX_SKILLS.map(s=>`<th style="text-align:center">${s}</th>`).join('')}</tr></thead>`;
+  const tbody='<tbody>'+CANDS.map((c,ci)=>`
+    <tr>
+      <td><span class="clink" onclick="goViewFromReview('profile',${ci})">${c.name}</span>
+        <div style="font-size:9px;color:var(--dm);margin-top:1px">${c.exp}·${c.from}</div></td>
+      <td><span class="sc ${c.score>=85?'hi':c.score>=70?'md':'lo'}">${c.score}</span></td>
+      ${MTX_SKILLS.map(sk=>`<td style="text-align:center"><span class="dot ${c.skills.includes(sk)?'y':'n'}"></span></td>`).join('')}
+    </tr>`).join('')+'</tbody>';
+  document.getElementById('clMatrix').innerHTML=thead+tbody;
+}
+
+// ══════════════════════════════════
+// VIEW 2: PROFILE
+// ══════════════════════════════════
+function buildCandList(){
+  document.getElementById('candList').innerHTML=CANDS.map((c,i)=>`
+    <div class="cl-item ${i===curIdx?'on':''}" onclick="loadCand(${i})">
+      <div class="cl-av">${c.name[0]}</div>
+      <div><div class="cl-nm">${c.name}</div><div class="cl-sb">${c.exp}·${c.from}</div></div>
+      <div class="cl-sc ${c.score>=85?'hi':c.score>=70?'md':'lo'}">${c.score}</div>
+    </div>`).join('');
+}
+function loadCand(idx){
+  curIdx=idx;
+  const c=CANDS[idx];
+  buildCandList();
+  renderMid(c);
+  renderRight(c);
+  aiStep=0;
+  document.getElementById('aiProc').classList.remove('on');
+  document.getElementById('aiQ').classList.remove('on');
+  document.getElementById('evalTa').value='';
+}
+
+function renderMid(c){
+  const statusMap={new:'待评价',review:'评估中',offer:'Offer阶段'};
+  const offerHtml=c.offerData?`
+    <div class="sec fa">
+      <div class="sec-hd"><div class="sec-t">人力预算 · 培训计划</div>
+        <span style="font-size:9px;padding:2px 8px;border:1px solid rgba(78,122,78,.4);color:#7ab87a;letter-spacing:1px">OFFER阶段</span></div>
+      <div class="og">
+        <div class="og-card"><div class="og-l">建议Offer</div><div class="og-v g">${c.offerData.salary}</div></div>
+        <div class="og-card"><div class="og-l">预算节省</div><div class="og-v gn">${c.offerData.saving}</div></div>
+      </div>
+      <div style="font-size:9px;color:var(--dm);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px">试用期培训计划</div>
+      ${c.offerData.trains.map(t=>`<div class="tr"><div style="flex:1"><div style="font-size:11px;font-weight:600">${t.title}</div><div style="font-size:9px;color:var(--dm)">${t.week}</div></div><span class="tr-p ${t.pri}">${t.pri==='hi'?'高':t.pri==='md'?'中':'低'}</span></div>`).join('')}
+      <div style="margin-top:9px;padding:8px 11px;background:var(--s2);border:1px solid var(--bd);font-size:11px;color:var(--mid);line-height:1.7">📍 ${c.offerData.note}</div>
+    </div>`:
+    `<div class="locked">
+      <div class="lk-blur"><div style="font-size:9px;color:var(--dm);letter-spacing:2px;margin-bottom:9px;text-transform:uppercase">· 人力预算 · 培训计划</div>
+        <div style="height:60px;background:var(--s2);border:1px solid var(--bd);margin-bottom:6px"></div>
+        <div style="height:40px;background:var(--s2);border:1px solid var(--bd)"></div></div>
+      <div class="lk-mask"><div class="lk-ico">🔒</div>
+        <div class="lk-msg">人力预算与培训建议<br>标记 Offer 后生成</div>
+        <div class="lk-cta" onclick="markOffer()">标记 Offer · 解锁</div></div>
+    </div>`;
+
+  document.getElementById('profileMid').innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <div style="width:36px;height:36px;background:var(--gd);border:1px solid var(--gl);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:16px;color:var(--gold)">${c.name[0]}</div>
+      <div><div style="font-size:15px;font-weight:600">${c.name}</div>
+        <div style="font-size:10px;color:var(--dm)">${c.exp} · ${c.from} · ${c.basic.split('·').slice(-1)[0].trim()}</div></div>
+      <span style="margin-left:auto;font-size:9px;padding:3px 9px;border:1px solid ${c.status==='offer'?'rgba(78,122,78,.4)':c.status==='review'?'rgba(58,96,138,.4)':'var(--gl)'};color:${c.status==='offer'?'#7ab87a':c.status==='review'?'#6a9acc':'var(--gold)'};">${statusMap[c.status]}</span>
+    </div>
+    <div class="sec fa">
+      <div class="sec-hd"><div class="sec-t">候选人简历</div><span class="sec-ed">编辑</span></div>
+      ${c.resume.map(r=>`<div class="rt-item"><div class="rt-dot"></div><div><div class="rt-co">${r.co}</div><div class="rt-role">${r.role}</div><div class="rt-pd">${r.period}</div><div class="rt-desc">${r.desc}</div></div></div>`).join('')}
+      <div style="margin-top:7px;font-size:11px;color:var(--mid);line-height:1.8;padding:7px 10px;background:var(--s2);border:1px solid var(--bd)">${c.basic}</div>
+    </div>
+    <div class="sec">
+      <div class="sec-hd"><div class="sec-t">职位匹配 · 性价比</div><span style="font-size:9px;color:var(--dm)">市场聚类权重</span></div>
+      <table class="mtable">
+        <thead><tr><th>适配职位</th><th>匹配</th><th>性价比</th><th>说明</th></tr></thead>
+        <tbody>${c.match.map((m,i)=>`<tr ${i===0?'class="hl"':''}><td style="font-weight:${i===0?600:400};font-size:11px">${m.pos}${i===0?'<span style="font-size:8px;color:var(--gold);margin-left:4px">▶推荐</span>':''}</td><td><span class="sc ${m.sc>=85?'hi':m.sc>=70?'md':'lo'}">${m.sc}</span></td><td style="font-size:10px;color:${m.vp==='高'?'#7ab87a':m.vp==='中'?'var(--gold)':'#b07070'}">${m.vp}</td><td style="font-size:10px;color:var(--mid)">${m.note}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+    <div class="sec">
+      <div class="sec-hd"><div class="sec-t">优势 · 风险点</div><span class="sec-ed" onclick="document.getElementById('evalTa').focus()">补充评价</span></div>
+      <div id="prosArea">${c.pros.map(p=>`<div class="pi ${p.t}"><span style="flex-shrink:0">${p.t==='pro'?'✓':p.t==='con'?'△':'→'}</span><span>${p.v}</span></div>`).join('')}</div>
+    </div>
+    ${offerHtml}`;
+  setTimeout(()=>renderRadar(c),60);
+}
+
+function renderRight(c){
+  document.getElementById('sbNum').textContent=c.score;
+  document.getElementById('sbTitle').textContent=c.score>=85?'强力推荐':c.score>=70?'推荐':'可考虑';
+  document.getElementById('sbSub').textContent=`匹配${c.skills.length}个核心特征`;
+  document.getElementById('skillRow').innerHTML=c.skills.map(s=>`<span class="tag m">${s}</span>`).join('')+'<span class="tag">FPGA</span>';
+  document.getElementById('iqList').innerHTML=c.iqs.map((q,i)=>`<div class="iq-item"><div class="iq-n">${i+1}</div><div class="iq-t">${q}</div></div>`).join('');
+  document.getElementById('hrSalary').textContent=c.salary;
+  document.getElementById('hrHint').textContent=c.salaryHint;
+  document.getElementById('hrNotes').innerHTML=c.hrNotes.replace(/\n/g,'<br>');
+  document.getElementById('hrStatus').innerHTML=c.hrStatus.replace(/\n/g,'<br>');
+  document.getElementById('deptGap').innerHTML=c.deptGap;
+  document.getElementById('deptVal').innerHTML=c.deptVal.replace(/\n/g,'<br>');
+}
+
+// AI INPUT
+const FU=[
+  {q:'面试是否还有其他评价人？',btns:['只有我','有其他面试官','暂无']},
+  {q:'候选人是否有其他Offer在谈？',btns:['没有','有其他在谈','未确认']},
+];
+function submitEval(){
+  const val=document.getElementById('evalTa').value.trim();
+  if(!val)return;
+  const proc=document.getElementById('aiProc');
+  const steps=['提取结构化信息…','识别技能维度…','对比市场权重…','生成评估结论…'];
+  let si=0;
+  proc.classList.add('on');
+  document.getElementById('aiQ').classList.remove('on');
+  const iv=setInterval(()=>{
+    si++;
+    if(si<steps.length){document.getElementById('aiProcTxt').textContent=steps[si];}
+    else{
+      clearInterval(iv);proc.classList.remove('on');
+      updateFromEval(val);
+    }
+  },600);
+}
+function updateFromEval(text){
+  // AI真正工作：从文本提取信息更新档案
+  const c=CANDS[curIdx];
+  const lower=text.toLowerCase();
+  // 检测关键词 → 更新pros/cons
+  if(lower.includes('pcie')||lower.includes('协议细节')){
+    if(!c.pros.some(p=>p.v.includes('[AI]')&&p.v.includes('PCIe'))){
+      c.pros.unshift({t:'pro',v:'[AI·面试评价] 面试中验证了PCIe协议理解深度，展示完整调试案例'});
+    }
+  }
+  if(lower.includes('fpga')){
+    c.pros=c.pros.filter(p=>!p.v.includes('FPGA原型验证薄弱'));
+    c.pros.push({t:'neu',v:'[AI·面试评价] 面试中确认FPGA经验有限，需补训'});
+  }
+  const salaryMatch=text.match(/(\d{2,3})\s*万/);
+  if(salaryMatch){
+    const n=parseInt(salaryMatch[1]);
+    c.salary=`¥${n-3}–${n}万`;
+    c.salaryHint=`候选人期望${n}万，建议从${n-2}万开始谈`;
+  }
+  if(lower.includes('表现不错')||lower.includes('通过')||lower.includes('推荐')){
+    if(c.status==='new') c.status='review';
+  }
+  // 重渲染，体现档案已被AI更新
+  renderMid(c);renderRight(c);
+  // 仅在内容极短时才追问
+  if(text.length<20&&aiStep<FU.length) setTimeout(showFU,200);
+  else aiStep=FU.length; // 信息充足，不追问
+}
+function showFU(){
+  const fu=FU[aiStep];
+  document.getElementById('aiQTxt').textContent=fu.q;
+  document.getElementById('aiQBtns').innerHTML=fu.btns.map(b=>`<div class="qb" onclick="answerFU('${b}')">${b}</div>`).join('');
+  document.getElementById('aiQ').classList.add('on');
+}
+function answerFU(ans){
+  aiStep++;
+  document.getElementById('aiQ').classList.remove('on');
+  const c=CANDS[curIdx];
+  if(ans.includes('有其他在谈')&&!c.pros.some(p=>p.v.includes('竞争Offer'))){
+    c.pros.push({t:'neu',v:'[AI补充] 候选人有竞争Offer在谈，建议HR 3日内给出明确意向'});
+    renderMid(c);
+  }
+  if(aiStep<FU.length) setTimeout(showFU,300);
+}
+function markOffer(){
+  const c=CANDS[curIdx];
+  c.status='offer';
+  if(!c.offerData) c.offerData={
+    salary:`¥${c.salary.split('–')[0].replace('¥','')}万`,saving:'在市场中位，预算内',
+    trains:[{title:'岗位核心技能补充',week:'第1–2周',pri:'hi'},{title:'内部工具链熟悉',week:'第1周',pri:'hi'},{title:'参与项目复盘',week:'第4–8周',pri:'md'}],
+    note:'根据面试评价生成，HR谈判前请核实候选人关注点。'
+  };
+  loadCand(curIdx);
+}
+function switchRole(el,id){
+  document.querySelectorAll('.rb').forEach(r=>r.classList.remove('on'));el.classList.add('on');
+  document.querySelectorAll('.rv').forEach(r=>r.classList.remove('on'));
+  document.getElementById('rv-'+id).classList.add('on');
+}
+function handleImg(i){if(i.files[0]){const ta=document.getElementById('evalTa');ta.value=(ta.value?ta.value+'\n\n':'')+'[图片：'+i.files[0].name+'·AI将识别内容]';}}
+function handleFile(i){if(i.files[0]){const ta=document.getElementById('evalTa');ta.value=(ta.value?ta.value+'\n\n':'')+'[文件：'+i.files[0].name+'·AI将提取简历]';}}
+
+function renderRadar(c){
+  if(!c.radar.length)return;
+  if(!radarInst)radarInst=echarts.init(document.getElementById('radarChart'));
+  radarInst.setOption({
+    backgroundColor:'transparent',
+    radar:{indicator:[{name:'验证方法学',max:100},{name:'HDL语言',max:100},{name:'总线协议',max:100},{name:'仿真工具',max:100},{name:'编程能力',max:100},{name:'项目经验',max:100}],
+      radius:'60%',center:['50%','52%'],
+      splitArea:{areaStyle:{color:['rgba(201,168,76,.03)','rgba(201,168,76,.06)']}},
+      splitLine:{lineStyle:{color:'rgba(255,255,255,.06)'}},
+      axisLine:{lineStyle:{color:'rgba(255,255,255,.06)'}},
+      name:{textStyle:{color:'#5c5a54',fontSize:9}}},
+    series:[{type:'radar',data:[{value:c.radar,areaStyle:{color:'rgba(201,168,76,.1)'},lineStyle:{color:'#c9a84c',width:1.5},itemStyle:{color:'#c9a84c'}}]}]
+  });
+}
+
+// ══════════════════════════════════
+// VIEW 3: REVIEW
+// ══════════════════════════════════
+function buildReview(){
+  // 技能缺口（企业内部 vs 市场）
+  const gaps=[
+    {n:'FPGA原型验证',have:30,base:60},{n:'形式验证',have:25,base:55},
+    {n:'PCIe协议',have:45,base:65},{n:'SVA断言',have:50,base:70},
+    {n:'DDR4接口',have:40,base:60},{n:'C++编程',have:32,base:50},
+  ];
+  document.getElementById('skillGap').innerHTML=gaps.map(g=>{
+    const r=g.have/g.base;const cls=r>=.8?'ok':r>=.6?'mid':'lo';
+    return`<div class="gap-row">
+      <span class="gap-nm">${g.n}</span>
+      <div style="flex:1"><div class="gap-track"><div class="gap-have" style="width:${g.have}%"></div><div class="gap-need" style="width:${g.base-g.have}%"></div></div></div>
+      <span class="gap-val ${cls}">${g.have}%</span>
+    </div>`;
+  }).join('');
+  // 行动建议
+  const rms=[
+    {type:'urg',badge:'r',bl:'紧急',title:'Q3预算追加申请',desc:'HC×2按市场涨幅（+8%），预算¥40万预估缺口¥8万。建议本周内提交追加。',meta:'影响：Q3招聘启动时间'},
+    {type:'warm',badge:'g',bl:'推荐',title:'联系赵雷 · PCIe项目前瞻',desc:'赵雷评分82，归档中。2026年Q1启动PCIe 5.0项目，建议3个月内接触。',meta:'归档6个月 · 避免人才流失'},
+    {type:'',badge:'g',bl:'复盘',title:'陈建国 · 6个月能力复盘',desc:'入职满6个月，FPGA补训已完成，建议安排技术评估，为年终晋升提供数据。',meta:'上次评估：入职时 · 评分93'},
+    {type:'',badge:'gr',bl:'规划',title:'引进FPGA/形式验证专项人才',desc:'团队覆盖率30%，低于市场60%。建议Q3新开专项HC或内部培训张明宇。',meta:'培训¥1.2万 vs 外部引进¥15-20万/人'},
+  ];
+  document.getElementById('reminders').innerHTML=rms.map(r=>`
+    <div class="rm ${r.type}">
+      <div class="rm-l"><div class="rm-ttl">${r.title}</div><div class="rm-desc">${r.desc}</div><div class="rm-meta">${r.meta}</div></div>
+      <span class="rm-badge ${r.badge}">${r.bl}</span>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════
+function openSettings(){document.getElementById('settingsOverlay').classList.add('on')}
+function closeSettings(){document.getElementById('settingsOverlay').classList.remove('on')}
+function closeIfBg(e){if(e.target===document.getElementById('settingsOverlay'))closeSettings()}
+function saveSettings(){
+  const pos=document.getElementById('set-pos').value;
+  document.getElementById('posBadge').textContent=pos+' · 22份样本';
+  closeSettings();
+  // 真实接入时：重新触发复盘数据计算
+}
+
+// ══════════════════════════════════
+// INIT
+// ══════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  buildHeatmap();buildCatBars();buildClMatrix();
+  buildCandList();loadCand(0);
+  setTimeout(buildWeightChart,100);
+});
+window.addEventListener('resize',()=>{wc?.resize();radarInst?.resize();});
+</script>
+</body>
+</html>
